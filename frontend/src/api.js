@@ -1,4 +1,4 @@
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '')
 const RETRYABLE_STATUS = new Set([502, 503, 504])
 
 function sleep(ms) {
@@ -14,9 +14,10 @@ async function parseError(response) {
   }
 }
 
-export async function getHealth() {
+export async function getHealth(timeout = 6000) {
   const response = await fetch(`${API_URL}/health`, {
     cache: 'no-store',
+    signal: AbortSignal.timeout(timeout),
   })
   if (!response.ok) throw new Error(await parseError(response))
   return response.json()
@@ -26,14 +27,15 @@ export async function waitForReady({ timeoutMs = 120000, intervalMs = 2500 } = {
   const deadline = Date.now() + timeoutMs
 
   while (Date.now() < deadline) {
-    try {
-      const health = await getHealth()
-      if (health.status === 'ready') return true
+    const health = await getHealth(Math.min(6000, deadline - Date.now())).catch(err => {
+      if (Date.now() + intervalMs >= deadline) throw err
+      return null
+    })
+    if (health) {
+      if (health.status === 'ready') return health
       if (health.status === 'error') {
         throw new Error(health.detail || 'Backend failed to initialize')
       }
-    } catch (err) {
-      if (Date.now() + intervalMs >= deadline) throw err
     }
 
     await sleep(intervalMs)
@@ -45,6 +47,7 @@ export async function waitForReady({ timeoutMs = 120000, intervalMs = 2500 } = {
 async function requestChat(message, history) {
   const response = await fetch(`${API_URL}/chat`, {
     method: 'POST',
+    signal: AbortSignal.timeout(35000),
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ message, history }),
   })
