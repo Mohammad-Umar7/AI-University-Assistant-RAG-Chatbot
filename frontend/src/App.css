@@ -253,7 +253,9 @@ body {
 .suggestions::-webkit-scrollbar { display: none; }
 
 .chip {
-  white-space: nowrap;
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
   padding: 6px 14px;
   border: 1.5px solid var(--border);
   background: none;
@@ -351,3 +353,5 @@ body {
   .input-field   { font-size: 13px; }
   .send-btn      { padding: 11px 14px; font-size: 13px; }
 }
+
+.clear-btn:disabled { cursor: wait; opacity: 0.55; }

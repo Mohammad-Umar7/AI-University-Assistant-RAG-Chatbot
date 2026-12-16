@@ -1,8 +1,9 @@
 import asyncio
 import logging
+from typing import Annotated, Literal
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -12,7 +13,7 @@ app = FastAPI(title="AAU AI Assistant API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -30,8 +31,8 @@ def _load_pipeline():
         is_ready = True
         load_error = None
         logger.info("RAG pipeline ready.")
-    except Exception as e:
-        load_error = str(e)
+    except Exception:
+        load_error = "Assistant initialization failed. Check backend logs."
         logger.exception("Failed to load RAG pipeline.")
 
 
@@ -46,22 +47,23 @@ async def startup():
 def health():
     if load_error:
         return {"status": "error", "detail": load_error}
-    return {"status": "ready" if is_ready else "loading"}
+    return {"status": "ready", "mode": rag.mode} if is_ready else {"status": "loading"}
 
 
 class Message(BaseModel):
-    role: str
+    role: Literal["user", "assistant"]
     content: str
 
 
 class ChatRequest(BaseModel):
-    message: str
+    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
     history: list[Message] = Field(default_factory=list)
 
 
 class ChatResponse(BaseModel):
     answer: str
     sources: list[str]
+    mode: Literal["rag", "retrieval"]
 
 
 @app.post("/chat", response_model=ChatResponse)

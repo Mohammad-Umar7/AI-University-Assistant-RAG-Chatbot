@@ -1,14 +1,10 @@
 const QUESTIONS = [
-  'What programs does AAU offer?',
-  'What are the admission requirements?',
-  'What are the tuition fees?',
-  'When does the semester start?',
-  'What is the grading system?',
-  'Does AAU offer scholarships?',
+  'Which undergraduate programs does the College of Engineering offer?',
+  'Where is the Abu Dhabi campus?',
   'How do I register for courses?',
-  'What is the attendance policy?',
-  'How can I contact AAU?',
-  'What are international student requirements?',
+  'Is there a gym on campus?',
+  'What postgraduate programs does the College of Engineering offer?',
+  'What can I use Moodle for?',
 ]
 
 export default function SuggestedQuestions({ onSelect, disabled }) {
