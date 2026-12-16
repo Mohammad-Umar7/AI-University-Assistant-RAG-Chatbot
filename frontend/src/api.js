@@ -47,7 +47,7 @@ export async function waitForReady({ timeoutMs = 120000, intervalMs = 2500 } = {
 async function requestChat(message, history) {
   const response = await fetch(`${API_URL}/chat`, {
     method: 'POST',
-    signal: AbortSignal.timeout(35000),
+    signal: AbortSignal.timeout(12000),
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ message, history }),
   })
@@ -66,7 +66,7 @@ export async function sendMessage(message, history) {
     return await requestChat(message, history)
   } catch (err) {
     if (!RETRYABLE_STATUS.has(err.status)) throw err
-    await waitForReady()
+    await waitForReady({ timeoutMs: 6000 })
     return requestChat(message, history)
   }
 }

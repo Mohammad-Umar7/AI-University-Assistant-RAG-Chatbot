@@ -18,12 +18,15 @@ export default function App() {
 
   useEffect(() => {
     let active = true
+    const timer = setTimeout(() => {
+      if (active) setStatus(prev => prev === 'Connecting…' ? 'Saved notes' : prev)
+    }, 5000)
     waitForReady().then(health => {
       if (active) setStatus(health.mode === 'retrieval' ? 'Source lookup' : 'Ready')
     }).catch(() => {
-      if (active) setStatus('Check backend')
+      if (active) setStatus(prev => prev === 'Connecting…' ? 'Saved notes' : prev)
     })
-    return () => { active = false }
+    return () => { active = false; clearTimeout(timer) }
   }, [])
 
   const handleSend = useCallback(async (text) => {
@@ -35,15 +38,21 @@ export default function App() {
     setIsLoading(true)
 
     try {
-      const result = await sendMessage(q, history.slice(-6))
-      setStatus(result.mode === 'retrieval' ? 'Source lookup' : 'Ready')
+      const fallback = async () => {
+        const { lookup } = await import('./lookup')
+        return lookup(q)
+      }
+      const result = status === 'Saved notes'
+        ? await fallback()
+        : await sendMessage(q, history.slice(-6)).catch(fallback)
+      setStatus({ local: 'Saved notes', retrieval: 'Source lookup', rag: 'Ready' }[result.mode] || 'Ready')
       setMessages(prev => [...prev, {
         role: 'assistant',
         content: result.answer,
         sources: result.sources,
-        isNew: result.mode !== 'retrieval',
+        isNew: result.mode === 'rag',
       }])
-      setHistory(prev => [
+      if (result.mode !== 'local') setHistory(prev => [
         ...prev,
         { role: 'user', content: q },
         { role: 'assistant', content: result.answer },
@@ -62,7 +71,7 @@ export default function App() {
     } finally {
       setIsLoading(false)
     }
-  }, [input, isLoading, history])
+  }, [input, isLoading, history, status])
 
   const handleClear = () => {
     setMessages([WELCOME])
